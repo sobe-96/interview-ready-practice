@@ -203,7 +203,7 @@
     const needsPractice = new Map();
     Object.values(state.ratings).forEach((ratings) => {
       checklist.forEach((item) => {
-        if (ratings[item.id] && Number(ratings[item.id]) <= 2) needsPractice.set(item.id, item.label);
+        if (ratings[item.id] && Number(ratings[item.id]) <= 3) needsPractice.set(item.id, item.label);
       });
     });
     const progressItems = [
@@ -256,12 +256,12 @@
   }
 
   function feedbackDetails(scenario, ratings, score) {
-    const highRatings = rubric.checklist_items.filter((item) => Number(ratings[item.id]) === 3).map((item) => item.label.replace(/[.]$/, ''));
-    const revisitRatings = rubric.checklist_items.filter((item) => Number(ratings[item.id]) <= 2);
+    const highRatings = rubric.checklist_items.filter((item) => Number(ratings[item.id]) >= 4).map((item) => item.label.replace(/[.]$/, ''));
+    const revisitRatings = rubric.checklist_items.filter((item) => Number(ratings[item.id]) <= 3);
     const suggestions = [];
     if (scenario.skill_focus.includes('STAR method')) suggestions.push('In your playback, check that you explain the situation, your responsibility, the actions you took, and the result.');
     if (revisitRatings.length) suggestions.push(`You marked these areas as still developing: ${revisitRatings.map((item) => `${item.label.replace(/[.]$/, '')} — ${item.description}`).join('; ')}.`);
-    if (!revisitRatings.length && highRatings.length) suggestions.push('You rated each checklist area Strong. Keep practicing aloud so the response sounds natural.');
+    if (!revisitRatings.length && highRatings.length) suggestions.push('You rated every criterion 4 or 5. Keep practicing aloud so the response sounds natural.');
     if (!state.recordings[scenario.id]) suggestions.push('Record and play back your answer before completing the self-assessment.');
     else suggestions.push('Your video is available for playback in this session. Review it as you consider each rating.');
     return { score, strengths: highRatings, suggestions };
@@ -276,7 +276,7 @@
     const isComplete = selected.length === rubric.checklist_items.length;
     const feedback = isComplete ? feedbackDetails(scenario, ratings, total) : null;
     return `<section class="rubric-panel ${open ? 'is-open' : ''}" id="rubric-panel" aria-label="Self-assessment checklist">
-      <h3>Self-assessment after playback</h3><p class="rubric-intro">Watch your recording, then rate how well your answer meets each criterion. The app does not analyze your video or audio.</p>
+      <h3>Self-assessment after playback</h3><p class="rubric-intro">Watch your recording, then rate each criterion from 1 (Needs Practice) to 5 (Excellent). The app does not analyze your video or audio.</p>
       <div class="rubric-list">${rubric.checklist_items.map((item) => {
         const currentRating = String(ratings[item.id] || '');
         const options = rubric.rating_scale.map((scale) => `<option value="${scale.value}" ${currentRating === String(scale.value) ? 'selected' : ''}>${scale.value} — ${escapeHtml(scale.label)}</option>`).join('');
@@ -284,7 +284,7 @@
           <select id="rate-${escapeHtml(scenarioId)}-${escapeHtml(item.id)}" data-rating="${escapeHtml(item.id)}" aria-label="Rate: ${escapeHtml(item.label)}"><option value="">Choose a rating</option>${options}</select></div>`;
       }).join('')}
       </div>
-      <div class="score-result ${isComplete ? 'is-visible' : ''}" aria-live="polite">${isComplete ? `<strong>Your self-check: ${total} / 21</strong><p>${escapeHtml(scoreMessage(total))}</p>${feedback.strengths.length ? `<div class="feedback-list"><b>Strengths you identified</b><ul>${feedback.strengths.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul></div>` : ''}<div class="feedback-list"><b>Suggestions to consider</b><ul>${feedback.suggestions.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul></div><p class="feedback-disclaimer">${escapeHtml(data.rubric.feedback_rubric.practice_feedback.disclaimer)}</p>` : 'Choose a rating for each item to see your self-assessment feedback.'}</div>
+      <div class="score-result ${isComplete ? 'is-visible' : ''}" aria-live="polite">${isComplete ? `<strong>Your self-check: ${total} / ${rubric.checklist_items.length * Math.max(...rubric.rating_scale.map(level => level.value))}</strong><p>${escapeHtml(scoreMessage(total))}</p>${feedback.strengths.length ? `<div class="feedback-list"><b>Strengths you identified</b><ul>${feedback.strengths.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul></div>` : ''}<div class="feedback-list"><b>Suggestions to consider</b><ul>${feedback.suggestions.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul></div><p class="feedback-disclaimer">${escapeHtml(data.rubric.feedback_rubric.practice_feedback.disclaimer)}</p>` : 'Choose a rating for each item to see your self-assessment feedback.'}</div>
     </section>`;
   }
 
