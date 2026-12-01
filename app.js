@@ -293,17 +293,17 @@
       rubric.checklist_items.map(item => state.ratings[scenario.id]?.[item.id])
     ).filter(value => value != null);
     const count = scenarios.length * rubric.checklist_items.length;
-    const max = count * Math.max(...rubric.rating_scale.map(level => level.value));
+    const max = rubric.checklist_items.length * Math.max(...rubric.rating_scale.map(level => level.value));
     const cutoff = Math.ceil(max * 0.8);
-    const points = values.reduce((sum, value) => sum + Number(value), 0);
+    const points = values.reduce((sum, value) => sum + Number(value), 0) / scenarios.length;
     const complete = values.length === count;
     const verdict = points >= cutoff
       ? 'Satisfactory. Carry the strengths you identified into your next interview.'
       : 'Redo the mock interview. Practice your lowest-rated criterion, then record and rate your answers again.';
-    return `<h2>Mock interview grand total</h2>
-      <p><strong>${complete ? 'Final score' : 'Score so far'}: ${points} / ${max}</strong></p>
+    return `<h2>Overall mock interview score</h2>
+      ${complete ? `<p><strong>Final score: ${points} / ${max}</strong></p>` : ''}
       <p>${complete ? verdict : `${values.length} of ${count} ratings complete. Rate every question to see your final result.`}</p>
-      <small>Self-assessment benchmark: ${cutoff} of ${max} points (80%) is satisfactory.</small>`;
+      <small>Your final score is the average of all ${scenarios.length} question scores. A score of ${cutoff} out of ${max} (80%) or higher is satisfactory.</small>`;
   }
 
   function renderMockInterview() {
