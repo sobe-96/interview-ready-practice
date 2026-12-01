@@ -288,6 +288,24 @@
     </section>`;
   }
 
+  function grandTotal() {
+    const values = scenarios.flatMap(scenario =>
+      rubric.checklist_items.map(item => state.ratings[scenario.id]?.[item.id])
+    ).filter(value => value != null);
+    const count = scenarios.length * rubric.checklist_items.length;
+    const max = count * Math.max(...rubric.rating_scale.map(level => level.value));
+    const cutoff = Math.ceil(max * 0.8);
+    const points = values.reduce((sum, value) => sum + Number(value), 0);
+    const complete = values.length === count;
+    const verdict = points >= cutoff
+      ? 'Satisfactory. Carry the strengths you identified into your next interview.'
+      : 'Redo the mock interview. Practice your lowest-rated criterion, then record and rate your answers again.';
+    return `<h2>Mock interview grand total</h2>
+      <p><strong>${complete ? 'Final score' : 'Score so far'}: ${points} / ${max}</strong></p>
+      <p>${complete ? verdict : `${values.length} of ${count} ratings complete. Rate every question to see your final result.`}</p>
+      <small>Self-assessment benchmark: ${cutoff} of ${max} points (80%) is satisfactory.</small>`;
+  }
+
   function renderMockInterview() {
     const scenario = scenarios[state.scenarioIndex];
     const ratings = state.ratings[scenario.id] || Object.create(null);
@@ -311,7 +329,8 @@
         <div class="scenario-actions"><button class="text-btn" type="button" data-action="toggle-rubric">${state.rubricOpen[scenario.id] ? 'Hide self-assessment' : 'Review with self-assessment'} <span aria-hidden="true">↗</span></button>
           <div class="button-row"><button class="secondary-btn" type="button" data-action="previous-scenario" ${state.scenarioIndex === 0 ? 'disabled' : ''}>← Previous</button>
             ${state.scenarioIndex < scenarios.length - 1 ? '<button class="primary-btn" type="button" data-action="next-scenario">Next question →</button>' : '<button class="primary-btn" type="button" data-action="go-reflection">Finish practice →</button>'}</div></div>
-        ${renderRubric(scenario)}</article>`;
+        ${renderRubric(scenario)}</article>
+        <section id="grand-total" class="dashboard-panel time-panel" aria-live="polite">${grandTotal()}</section>`;
   }
 
   function renderReflection() {
@@ -422,6 +441,7 @@
       const wasComplete = rubric.checklist_items.every((item) => values[item.id] != null);
       if (event.target.value === '') delete values[event.target.dataset.rating];
       else values[event.target.dataset.rating] = event.target.value;
+      document.getElementById('grand-total').innerHTML = grandTotal();
       const isComplete = rubric.checklist_items.every((item) => values[item.id] != null);
       if (!wasComplete && isComplete && state.rubricOpen[scenarioId]) metrics.feedbackViews += 1;
       const panel = document.getElementById('rubric-panel');
